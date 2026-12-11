@@ -26,7 +26,6 @@ class DbUsersRepo implements UsersRepo{
         
         const user = await this.db('users').insert({
             username: payload.username,
-            role: payload.role,
             password: hashSync(payload.password, 10),
             first_name: payload.firstName,
             last_name: payload.lastName,

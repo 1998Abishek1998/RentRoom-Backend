@@ -1,4 +1,4 @@
-import { Secret, sign, verify, VerifyErrors } from "jsonwebtoken";
+import { Secret, sign, SignOptions, verify, VerifyErrors } from "jsonwebtoken";
 import Token from "../interface/token.interface";
 import { IUser } from "../repo/users.repo";
 import env from "./env";
@@ -11,7 +11,7 @@ export const createToken = (user: IUser): string => {
         },
         env.JWT_SECRET_KEY as Secret,
         {
-            expiresIn: env.JWT_EXPIRES_IN
+            expiresIn: env.JWT_EXPIRES_IN as SignOptions['expiresIn']
         }
     )
 }

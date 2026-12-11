@@ -1,15 +1,26 @@
-import 'dotenv/config'
-import { cleanEnv, port, str } from 'envalid'
+import path from 'path'
+import { config } from 'dotenv'
+import { cleanEnv, makeValidator, num, port, str } from 'envalid'
+
+// Resolved from this file because the knex CLI changes the working directory to src/db
+config({ path: path.join(__dirname, '../../.env') })
+
+const secret = makeValidator((input: string) => {
+    if (input.length < 32) throw new Error('must be at least 32 characters')
+    return input
+})
 
 const env = cleanEnv(process.env, {
     NODE_ENV: str({ default: 'development'}),
-    DB_NAME: str({ default: 'sql_learn'}),
-    DB_HOST: str({ default: 'localhost' }),
-    DB_PASSWORD: str({ default: 'Password@123'}),
-    DB_USER: str({ default: 'root'}),
-    DB_PORT: port({ default: 3306 }),
+    DB_NAME: str(),
+    DB_HOST: str(),
+    DB_PASSWORD: str(),
+    DB_USER: str(),
+    DB_PORT: port({ default: 5432 }),
     SERVER_PORT: port({ default: 8000}),
-    JWT_SECRET_KEY: str({ default: 'somesecret@$%^&*' }),
+    // Number of reverse proxies in front of the app, so rate limiting sees real client IPs
+    TRUST_PROXY: num({ default: 0 }),
+    JWT_SECRET_KEY: secret({ desc: 'Generate with: openssl rand -hex 32' }),
     JWT_EXPIRES_IN: str({ default: '2D'}),
     IMAGE_CLOUD_NAME: str(),
     IMAGE_API_KEY: str(),
