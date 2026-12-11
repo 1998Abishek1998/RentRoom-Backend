@@ -6,11 +6,8 @@ import env from "./utils/env";
 import morgan from "morgan";
 import { errorMiddleware } from "./middlewares/error.middleware";
 import AppError from "./utils/AppError";
-import DbUsersRepo from "./dbRepo/users.dbrepo";
+import createRepos from "./dbRepo";
 import db from "./db/dbConfig";
-import DbAddressRepo from "./dbRepo/address.dbrepo";
-import DbCitizenshipRepo from "./dbRepo/citizenship.derepo";
-import DbRoomRepo from "./dbRepo/room.dbrepo";
 
 class App {
     public express: Application
@@ -35,10 +32,8 @@ class App {
         
         this.express.use((req: express.Request, res, next) => {
             req.env = {
-              usersRepo: new DbUsersRepo(db),
-              addressRepo: new DbAddressRepo(db),
-              citizenShipRepo: new DbCitizenshipRepo(db),
-              roomRepo: new DbRoomRepo(db)
+              ...createRepos(db),
+              transaction: (work) => db.transaction((trx) => work(createRepos(trx)))
             };
             next();
           });

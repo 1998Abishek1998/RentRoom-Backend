@@ -2,8 +2,8 @@ import { Knex } from "knex";
 import RoomRepo, { RoomsFilter } from "../repo/room.repo";
 import { CreateRoomPayload } from "../routes/Room/schemas/CreateRoomPayloadSchema";
 import { IdInterface } from "../repo/users.repo";
+import updateById from "../utils/updateById";
 import { UpdateRoomPayload } from "../routes/Room/schemas/UpdateRoomPayloadSchema";
-import { LooseObject } from "../interface/LooseObject";
 
 class DbRoomRepo implements RoomRepo{
     private db : Knex
@@ -12,22 +12,19 @@ class DbRoomRepo implements RoomRepo{
         this.db = db
     }
     async updateRooms(payload: UpdateRoomPayload, id: number): Promise<any> {
-        let val: LooseObject = {}
-        if(payload.phoneNumber) val.phone_number = payload.phoneNumber
-        if(payload.description) val.description = payload.description
-        if(payload.isActive) val.is_active = payload.isActive
-        if(payload.isVerified) val.is_verified = payload.isVerified
-        if(payload.isAvailable) val.is_available = payload.isAvailable
-        if(payload.isParkingAvailable) val.is_parking_available = payload.isParkingAvailable
-        if(payload.roomSlug) val.room_slug = payload.roomSlug
-        if(payload.roomType) val.room_type = payload.roomType
-        if(payload.images) val.images = payload.images
-        if(payload.roomName) val.room_name = payload.roomName
-        if(payload.price) val.price = payload.price
-        console.log(val,'val')
-        const room = await this.db('rooms as r').update(val).where('r.id','=', id)
-
-        return room   
+        return updateById(this.db, 'rooms', id, {
+            phone_number: payload.phoneNumber,
+            description: payload.description,
+            is_active: payload.isActive,
+            is_verified: payload.isVerified,
+            is_available: payload.isAvailable,
+            is_parking_available: payload.isParkingAvailable,
+            room_slug: payload.roomSlug,
+            room_type: payload.roomType,
+            images: payload.images,
+            room_name: payload.roomName,
+            price: payload.price
+        })
     }
 
     async createRoom(payload: CreateRoomPayload , addressId: IdInterface, userId: string): Promise<any> {
@@ -98,6 +95,7 @@ class DbRoomRepo implements RoomRepo{
               `r.is_verified`,
               `r.is_available`,
               `r.is_parking_available`,
+              `r.room_name`,
               `r.room_slug`,
               `r.room_type`,
               `r.images`,
