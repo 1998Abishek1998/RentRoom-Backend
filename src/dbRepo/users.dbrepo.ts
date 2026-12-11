@@ -14,9 +14,9 @@ class DbUsersRepo implements UsersRepo{
         const validUsername: { id: number, password: string} = await this.db('users as u')
                 .select('id')
                 .where(builder => {
-                    builder.whereLike(`u.email`, payload.email);
-                    builder.orWhereLike(`u.username`, payload.username)
-                    builder.orWhereLike(`u.phone_number`, payload.phoneNumber)
+                    builder.where(`u.email`, payload.email);
+                    builder.orWhere(`u.username`, payload.username)
+                    builder.orWhere(`u.phone_number`, payload.phoneNumber)
                 }).first()
                 
         return validUsername

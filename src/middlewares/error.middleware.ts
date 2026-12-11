@@ -7,26 +7,16 @@ const DBduplicationError = (err: AppError) => {
   return new AppError(402, message)
 }
 
-const sendDevError = (err: AppError, req: Request, res: Response) => {
-
-  if (req.originalUrl.startsWith('/api')) {
-        return res.status(err.statusCode).json({
-          status: err.status,
-          error: err,
-          message: err.message,
-          stack: err.stack
-        });
-      }
-    
-    console.error('ERROR 💥', err);
-
-    return res.status(err.statusCode).render('error', {
-      title: 'Something went wrong!',
-      msg: err.message
-    });
+const sendDevError = (err: AppError, res: Response) => {
+  return res.status(err.statusCode).json({
+    status: err.status,
+    error: err,
+    message: err.message,
+    stack: err.stack
+  });
 }
 
-const sendProdError = (err: AppError, req: Request, res: Response) => {
+const sendProdError = (err: AppError, res: Response) => {
 
   if (err.isOperational) {
       return res.status(err.statusCode).json({
@@ -56,6 +46,6 @@ export const errorMiddleware: ErrorRequestHandler = (
 
     if(err?.code === '23505') err = DBduplicationError(err)
 
-    if(env.NODE_ENV === 'development') sendDevError(err, req, res)
-    if(env.NODE_ENV === 'production') sendProdError(err, req, res)
+    if(env.NODE_ENV === 'development') sendDevError(err, res)
+    else sendProdError(err, res)
 }

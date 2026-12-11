@@ -6,14 +6,14 @@ import { IUser, LoginKey } from "../../repo/users.repo";
 import { isValidEmail, isValidPhoneNumber } from "../../utils/validators";
 
 export const signUp: RequestHandler = catchAsync( async(req, res, next) => {
-    const {usersRepo, addressRepo, citizenShipRepo } = req.env
+    const val = await req.env.transaction(async ({ usersRepo, addressRepo, citizenShipRepo }) => {
+        const addr = await addressRepo.addressRegistration(req.body)
+        const citizen = await citizenShipRepo.citizenshipRegistration(req.body)
+        return usersRepo.userRegistration(req.body, addr, citizen)
+    })
 
-    const addr = await addressRepo.addressRegistration(req.body)
-    const citizen = await citizenShipRepo.citizenshipRegistration(req.body)
-    const val  = await usersRepo.userRegistration(req.body, addr, citizen)
-    
     if (!val) return next(new AppError(500, 'Unexpected error occured. Could not create an user at the moment. Please try again later'))
-    const user = await usersRepo.fetchUser(`${val}`)
+    const user = await req.env.usersRepo.fetchUser(`${val}`)
     
     const token = createToken({
         id: user.id,

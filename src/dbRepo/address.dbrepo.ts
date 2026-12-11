@@ -1,6 +1,8 @@
 import { Knex } from "knex";
 import { UserRegistrationPayload } from "../routes/Auth/schemas/UserRegistrationPayloadSchema";
-import AddressRepo, { Address } from "../repo/address.repo";
+import { UpdateRoomPayload } from "../routes/Room/schemas/UpdateRoomPayloadSchema";
+import updateById from "../utils/updateById";
+import AddressRepo from "../repo/address.repo";
 
 class DbAddressRepo implements AddressRepo{
     private db: Knex
@@ -22,15 +24,12 @@ class DbAddressRepo implements AddressRepo{
         else return result[0].id
     }
 
-    async updateAddress(payload: Address, id: number): Promise<any> {
-        const result = await this.db('address as a').update({
-            'address_name': payload.addressName,
-            'lat': payload.lat,
-            'lng': payload.lng
-        }).where('a.id','=', id)
-
-        console.log(result)
-        return result
+    async updateAddress(payload: UpdateRoomPayload, id: number): Promise<any> {
+        return updateById(this.db, 'address', id, {
+            address_name: payload.address,
+            lat: payload.lat,
+            lng: payload.lng
+        })
     }
 
 }
