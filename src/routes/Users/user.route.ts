@@ -1,6 +1,6 @@
 import { NextFunction, Request, Response, Router } from "express";
 import AppRouter from "../../interface/appRouter.interface";
-import { responseHandler } from "../../utils/catchAndThrow";
+import { catchAsync, responseHandler } from "../../utils/catchAndThrow";
 import AppError from "../../utils/AppError";
 import { deleteAddress, deleteCitizenship, updateAddress, updateCitizenship, updateUser } from "./user.handlers";
 import { authenticate } from "../../middlewares/authentication.middleware";
@@ -15,7 +15,7 @@ class UserRouter implements AppRouter{
 
     private initializeRoutes(): void {
         this.router.route(`${this.path}/:id`)
-            .get(authenticate, this.fetchUser)
+            .get(authenticate, catchAsync(this.fetchUser))
             .patch(authenticate, updateUser)
 
         this.router.route(`${this.path}/address/:id`)
@@ -28,6 +28,7 @@ class UserRouter implements AppRouter{
     }
 
     private async fetchUser(req: Request, res: Response, next: NextFunction){
+        if(String(req.user.id) !== req.params.id) return next(new AppError(403, 'You have no access to this user'))
         const userRepo = req.env.usersRepo
         const user = await userRepo.fetchUser(req.params.id)
         if(!user) return next(new AppError(404, 'User not found'))

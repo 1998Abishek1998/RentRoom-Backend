@@ -19,7 +19,8 @@ class App {
     constructor(routers: AppRouter[], port: number){
         this.express = express()
         this.port = port
-        
+        this.express.set('trust proxy', env.TRUST_PROXY)
+
         this.initializeMiddleware()
         this.initializeRouters(routers)
         this.initializeErrorHandling()
