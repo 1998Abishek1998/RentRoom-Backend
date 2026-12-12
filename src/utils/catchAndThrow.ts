@@ -13,12 +13,11 @@ export const responseHandler = (message: string, data: any, res: Response, statu
   })
 }
 
-export const paginatedResponse = (message: string, data: any, res: Response, statusCode: number, limit: number, offset: number, total: number) => {
+export const paginatedResponse = (message: string, data: any, res: Response, statusCode: number, limit: number, nextCursor: number | null) => {
   res.status(statusCode).json({
     message,
     data,
-    offset,
     limit,
-    total,
+    nextCursor,
   })
 }

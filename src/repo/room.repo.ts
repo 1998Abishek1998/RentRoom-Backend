@@ -15,7 +15,7 @@ export default RoomRepo
 export interface RoomsFilter extends Pick<PaginationFilter, 'query'> {
     isParkingAvaible?: boolean
     isActive?: boolean
-    offset?: number
+    cursor?: number
     limit?: number
     id?: number;
     ids?: number[];

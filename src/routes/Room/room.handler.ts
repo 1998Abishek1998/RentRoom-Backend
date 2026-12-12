@@ -22,7 +22,7 @@ export const createRoom: RequestHandler = catchAsync( async(req, res) => {
 export const getAllRooms: RequestHandler = catchAsync( async(req, res, next) => {
     const room = await req.env.roomRepo.fetchRooms(req.query)
     if(!room.room) return next(new AppError(404, 'Could not fetch room currently'))
-    paginatedResponse('room list fetch successfully.', room.room, res, 200, room.limit, room.offset, room.total)
+    paginatedResponse('room list fetch successfully.', room.room, res, 200, room.limit, room.nextCursor)
 })
 
 export const getSingleRoom: RequestHandler = catchAsync( async(req, res) => {

@@ -45,15 +45,19 @@ class DbRoomRepo implements RoomRepo{
     }
 
     async fetchRooms(filter: RoomsFilter){
-        const offset = Number(filter?.offset ?? 0);
-        const limit = Number(filter?.limit ?? 10);
-    
+        // Query values arrive as strings; anything unparsable falls back to the default
+        const limit = Math.min(Math.max(parseInt(String(filter.limit)) || 10, 1), 50);
+        const cursor = /^\d{1,9}$/.test(String(filter.cursor)) ? Number(filter.cursor) : undefined;
+
         const query = this.db('rooms as r')
                 .join('users as u', 'u.id','r.user_id')
                 .join('address as a','a.id', 'r.address_id')
                 .where((builder) => {
                     if (filter.roomType) {
                         builder.where('r.room_type', filter.roomType);
+                    }
+                    if (cursor) {
+                        builder.where('r.id', '<', cursor);
                     }
                     if (filter.id) {
                         builder.where('r.id', filter.id);
@@ -78,10 +82,8 @@ class DbRoomRepo implements RoomRepo{
                     }
                 })
 
-        const [ rooms, [{ total }] ] = await Promise.all([
-            query
-            .clone()
-            .offset(offset)
+        const rooms = await query
+            .orderBy('r.id', 'desc')
             .limit(limit)
             .select(
               `r.id`,
@@ -101,9 +103,6 @@ class DbRoomRepo implements RoomRepo{
               `r.images`,
               `a.address_name`,
             )
-            ,
-            query.clone().count('*', { as: 'total' }),
-        ])
 
         const payload = rooms.map((itm) => {
             let val = Object.assign({
@@ -127,9 +126,9 @@ class DbRoomRepo implements RoomRepo{
         })
 
         return {
-            offset: offset,
-            limit: limit,
-            total: rooms.length,
+            limit,
+            // A full page means there may be more; the client sends this back as ?cursor=
+            nextCursor: rooms.length === limit ? rooms[rooms.length - 1].id : null,
             room: payload
         }
     }
