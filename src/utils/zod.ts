@@ -1,25 +1,19 @@
 import * as z from 'zod';
 
-const errorMap: z.ZodErrorMap = (issue, ctx) => {
-  if (issue.code === z.ZodIssueCode.invalid_type) {
-    if (issue.received === 'undefined' || issue.received === 'null') {
-      return { message: 'required' };
+// Fallback messages; a message set on the schema itself takes precedence
+z.config({
+  customError: (issue) => {
+    if (issue.code === 'invalid_type') {
+      return issue.input === undefined || issue.input === null ? 'required' : 'invalid value';
     }
-    return { message: 'invalid value' };
-  }
-  if (issue.code === z.ZodIssueCode.too_small) {
-    if (issue.type === 'string') {
-      return { message: `should contain at least ${issue.minimum} characters` };
+    if (issue.code === 'too_small' && issue.origin === 'string') {
+      return `should contain at least ${issue.minimum} characters`;
     }
-  }
-  if (issue.code === z.ZodIssueCode.too_big) {
-    if (issue.type === 'string') {
-      return { message: `should contain at most ${issue.maximum} characters` };
+    if (issue.code === 'too_big' && issue.origin === 'string') {
+      return `should contain at most ${issue.maximum} characters`;
     }
-  }
-  return { message: ctx.defaultError };
-};
-
-z.setErrorMap(errorMap);
+    return undefined;
+  },
+});
 
 export default z;
