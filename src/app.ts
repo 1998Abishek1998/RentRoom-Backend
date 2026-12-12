@@ -28,7 +28,10 @@ class App {
         this.express.use(cors())
         this.express.use(urlencoded({ extended: false }))
         this.express.use(json())
-        if(env.NODE_ENV === 'development') this.express.use(morgan('combined'))
+        // One line per request; health checks are skipped so polling does not drown real traffic
+        this.express.use(morgan(':date[iso] :remote-addr :method :url :status :res[content-length] :response-time ms', {
+            skip: (req) => req.url === '/api/health'
+        }))
         
         this.express.use((req: express.Request, res, next) => {
             req.env = {
@@ -40,6 +43,12 @@ class App {
     }
 
     private initializeRouters(routers: AppRouter[]): void {
+        // For load balancers and uptime checks: 200 when the app can reach the database, 503 otherwise
+        this.express.get('/api/health', (_req, res) => {
+            db.raw('select 1')
+                .then(() => res.json({ status: 'ok' }))
+                .catch(() => res.status(503).json({ status: 'database unreachable' }))
+        })
         routers.forEach((route) => this.express.use('/api', route.router ))
     }
 
@@ -50,8 +59,8 @@ class App {
         this.express.use(errorMiddleware)
     }
 
-    public listen(): void{
-        this.express.listen(this.port, () => console.log(`App listening on port: ${this.port}`))
+    public listen(){
+        return this.express.listen(this.port, () => console.log(`App listening on port: ${this.port}`))
     }
 }
 

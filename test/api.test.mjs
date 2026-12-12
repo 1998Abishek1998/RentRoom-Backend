@@ -2,6 +2,8 @@
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
+import { connect } from 'node:net'
+import { once } from 'node:events'
 import { fileURLToPath } from 'node:url'
 import 'dotenv/config'
 import pg from 'pg'
@@ -171,6 +173,34 @@ test('login is rate limited', async () => {
     const statuses = []
     for (let i = 0; i < 21; i++) statuses.push((await call('/auth/login', { body: { username: 'nobody', password: 'x' } })).status)
     assert.deepEqual(statuses, [...Array(20).fill(404), 429])
+})
+
+test('health check reports the database', async () => {
+    const res = await call('/health')
+    assert.equal(res.status, 200)
+    assert.deepEqual(await res.json(), { status: 'ok' })
+})
+
+test('SIGTERM lets an in-flight request finish, then exits cleanly', async () => {
+    const other = spawn(process.execPath, [entry], { env: { ...process.env, SERVER_PORT: '8197' }, stdio: ['ignore', 'pipe', 'inherit'] })
+    try {
+        await once(other.stdout, 'data')  // "App listening"
+        // Send half a login request so it is in flight when the signal arrives
+        const body = JSON.stringify({ username: 'nobody', password: 'x' })
+        const socket = connect(8197, '127.0.0.1')
+        await once(socket, 'connect')
+        socket.write(`POST /api/auth/login HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\nContent-Length: ${body.length}\r\n\r\n${body.slice(0, 5)}`)
+        await new Promise(r => setTimeout(r, 200))
+        other.kill('SIGTERM')
+        await new Promise(r => setTimeout(r, 200))
+        socket.write(body.slice(5))
+        let reply = ''
+        socket.on('data', d => { reply += d })
+        const [code] = await once(other, 'exit')
+        assert.match(reply, /^HTTP\/1.1 404/)
+        assert.match(reply, /connection: close/i)
+        assert.equal(code, 0)
+    } finally { other.kill() }
 })
 
 // Last, because the old code dies here

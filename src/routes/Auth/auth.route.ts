@@ -1,5 +1,5 @@
 import { Router } from "express";
-import rateLimit from "express-rate-limit";
+import { rateLimit } from "express-rate-limit";
 import AppRouter from "../../interface/appRouter.interface";
 import validateschemaMiddleware from "../../middlewares/validateschema.middleware";
 import UserRegistrationPayloadSchema from "./schemas/UserRegistrationPayloadSchema";
