@@ -105,6 +105,7 @@ test('a created room is listed under its owner, and one landlord can list severa
     for (const r of rooms) {
         assert.equal(r.userId, alice.id)
         assert.equal(r.roomName, `Room ${run}`)
+        assert.equal(r.price, 5000)
     }
 })
 

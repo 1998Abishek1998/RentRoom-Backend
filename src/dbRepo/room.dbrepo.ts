@@ -98,6 +98,7 @@ class DbRoomRepo implements RoomRepo{
               `r.is_available`,
               `r.is_parking_available`,
               `r.room_name`,
+              `r.price`,
               `r.room_slug`,
               `r.room_type`,
               `r.images`,
@@ -120,7 +121,8 @@ class DbRoomRepo implements RoomRepo{
                 roomType: itm.room_type,
                 images: itm.images,
                 addressName: itm.address_name,
-                roomName: itm.room_name
+                roomName: itm.room_name,
+                price: itm.price
                 })
             return val
         })
