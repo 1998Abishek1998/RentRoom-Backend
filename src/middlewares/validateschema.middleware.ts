@@ -1,9 +1,9 @@
-import { Schema } from 'zod';
+import { ZodType } from 'zod';
 import { Request, Response, NextFunction } from 'express';
 
 import AppError from '../utils/AppError';
 
-export default (schema: Schema) => {
+export default (schema: ZodType) => {
   return async (req: Request, res: Response, next: NextFunction) => {
     let parsed = schema.safeParse(req.body);
 
