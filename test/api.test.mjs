@@ -105,7 +105,22 @@ test('a created room is listed under its owner, and one landlord can list severa
     for (const r of rooms) {
         assert.equal(r.userId, alice.id)
         assert.equal(r.roomName, `Room ${run}`)
+        assert.equal(r.price, 5000)
     }
+})
+
+test('rooms page newest first by cursor, at most 50 per page', async () => {
+    const ids = [await create(), await create(), await create()].reverse()
+    const page = async (q) => (await call(`/room?query=${run}&${q}`)).json()
+    const first = await page('limit=2')
+    assert.deepEqual(first.data.slice(0, 2).map(r => r.id), ids.slice(0, 2))
+    assert.equal(first.nextCursor, ids[1])
+    const second = await page(`limit=2&cursor=${first.nextCursor}`)
+    assert.equal(second.data[0].id, ids[2])
+    for (const q of ['limit=100000', 'limit=-1', 'limit=abc', 'cursor=abc']) assert.equal((await call(`/room?${q}`)).status, 200, q)
+    const big = await (await call('/room?limit=100000')).json()
+    assert.equal(big.limit, 50)
+    assert.ok(big.data.length <= 50)
 })
 
 test('an owner can update a room, including to false', async () => {

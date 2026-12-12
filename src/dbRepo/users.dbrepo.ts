@@ -1,7 +1,7 @@
 import { Knex } from "knex";
 import UsersRepo, { BeforeRegistration, IdInterface, ValidLogin } from "../repo/users.repo";
 import { UserRegistrationPayload } from "../routes/Auth/schemas/UserRegistrationPayloadSchema";
-import { compareSync, hashSync } from "bcrypt";
+import { compare, hash } from "bcrypt";
 
 class DbUsersRepo implements UsersRepo{
     private db: Knex
@@ -26,7 +26,7 @@ class DbUsersRepo implements UsersRepo{
         
         const user = await this.db('users').insert({
             username: payload.username,
-            password: hashSync(payload.password, 10),
+            password: await hash(payload.password, 10),
             first_name: payload.firstName,
             last_name: payload.lastName,
             email: payload.email,
@@ -78,7 +78,7 @@ class DbUsersRepo implements UsersRepo{
         
         if(!validUsername) return 0
         
-        const comparePass = compareSync(payload.password, validUsername.password)
+        const comparePass = await compare(payload.password, validUsername.password)
         if(!comparePass) return 0
         
         return validUsername.id
