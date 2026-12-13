@@ -1,0 +1,27 @@
+# nginx in front of two app instances: gzip, and no dropped requests while one restarts.
+# Restart one at a time: docker compose up -d --build --no-deps app1, wait until healthy, then app2.
+# DB_HOST in .env must be reachable from the containers (host.docker.internal for a Postgres on this machine).
+x-app: &app
+  build: .
+  env_file: [{ path: .env, required: false }] # envalid still exits if a variable is missing
+  environment:
+    NODE_ENV: production
+    SERVER_PORT: 8000
+    TRUST_PROXY: 1 # nginx; add one per proxy or load balancer in front of it
+  stop_grace_period: 15s # the app gives in-flight requests 10 s
+  healthcheck:
+    test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8000/api/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+    interval: 5s
+  restart: unless-stopped
+
+services:
+  app1: *app
+  app2: *app
+  proxy:
+    image: nginx:1.27-alpine
+    ports: ["80:80"]
+    volumes:
+      - ./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ../RentRoom-Frontend/build:/usr/share/nginx/html:ro # npm run build in the frontend first
+    depends_on: [app1, app2]
+    restart: unless-stopped
