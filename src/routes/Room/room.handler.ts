@@ -1,6 +1,7 @@
 import { Request, RequestHandler } from "express";
 import { catchAsync, paginatedResponse, responseHandler } from "../../utils/catchAndThrow";
 import AppError from "../../utils/AppError";
+import { isRoomPhotoUrl, signRoomPhotoUpload } from "../../utils/cloudinary";
 
 const findRoom = async (req: Request) => {
     const { roomId } = req.params
@@ -29,11 +30,22 @@ export const getSingleRoom: RequestHandler = catchAsync( async(req, res) => {
     responseHandler('room fetched successfully', await findRoom(req), res, 200)
 })
 
-export const updateRoom: RequestHandler = catchAsync( async(req, res, next) => {
+const findOwnRoom = async (req: Request) => {
     const room = await findRoom(req)
+    if(room.user_id !== req.user.id && req.user.role !== 'admin') throw new AppError(403, 'You have no access to this room')
+    return room
+}
+
+export const signPhotoUpload: RequestHandler = catchAsync( async(req, res) => {
+    const room = await findOwnRoom(req)
+    responseHandler('upload signed', signRoomPhotoUpload(room.id), res, 200)
+})
+
+export const updateRoom: RequestHandler = catchAsync( async(req, res, next) => {
+    const room = await findOwnRoom(req)
     const isAdmin = req.user.role === 'admin'
 
-    if(room.user_id !== req.user.id && !isAdmin) return next(new AppError(403, 'You have no access to this room'))
+    if(req.body.images !== undefined && !isRoomPhotoUrl(req.body.images, room.id)) return next(new AppError(400, 'Upload the photo with POST /room/:roomId/photo first'))
     // Otherwise owners could verify their own rooms
     if(req.body.isVerified !== undefined && !isAdmin) return next(new AppError(403, 'Only an admin can verify a room'))
 

@@ -1,6 +1,6 @@
 import { Router } from "express";
 import AppRouter from "../../interface/appRouter.interface";
-import { createRoom, getAllRooms, getSingleRoom, updateRoom } from "./room.handler";
+import { createRoom, getAllRooms, getSingleRoom, signPhotoUpload, updateRoom } from "./room.handler";
 import validateschemaMiddleware from "../../middlewares/validateschema.middleware";
 import CreateRoomPayloadSchema from "./schemas/CreateRoomPayloadSchema";
 import { authenticate } from "../../middlewares/authentication.middleware";
@@ -24,6 +24,9 @@ class RoomRouter implements AppRouter{
             .route(`${this.path}/:roomId`)
             .get(authenticate, getSingleRoom)
             .put(authenticate ,validateschemaMiddleware(UpdateRoomPayloadSchema), updateRoom)
+
+        // Returns a signed Cloudinary upload for the owner; then PUT the returned secure_url as `images`
+        this.router.post(`${this.path}/:roomId/photo`, authenticate, signPhotoUpload)
     }
 }
 
