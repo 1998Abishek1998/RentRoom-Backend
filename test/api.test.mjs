@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
 import { connect } from 'node:net'
 import { once } from 'node:events'
+import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import 'dotenv/config'
 import pg from 'pg'
@@ -146,6 +147,26 @@ test('only the owner or an admin can update a room, and only an admin can verify
     assert.equal(await update(id, bob.token, { isVerified: true }), 200)
     await db.query("update users set role = 'user' where id = $1", [bob.id])
     assert.equal((await getRoom(id)).is_verified, true)
+})
+
+test('room photos: only the owner gets a signed upload, and only that room\'s uploads can be saved', async () => {
+    const id = await create(), other = await create()
+    const sign = (token) => call(`/room/${id}/photo`, { method: 'POST', token })
+    assert.equal((await sign(bob.token)).status, 403)
+    const { uploadUrl, fields } = (await (await sign(alice.token)).json()).data
+    assert.equal(uploadUrl, `https://api.cloudinary.com/v1_1/${process.env.IMAGE_CLOUD_NAME}/image/upload`)
+    assert.equal(fields.folder, `rooms/${id}`)
+    assert.equal(fields.api_secret, undefined)
+    // Cloudinary's rule: sha1 of the sorted signed params joined with &, then the secret
+    const { signature, api_key, ...signed } = fields
+    const plain = Object.keys(signed).sort().map(k => `${k}=${signed[k]}`).join('&') + process.env.IMAGE_API_SECRET
+    assert.equal(signature, createHash('sha1').update(plain).digest('hex'))
+
+    const base = `https://res.cloudinary.com/${process.env.IMAGE_CLOUD_NAME}/image/upload`
+    for (const images of ['https://example.com/a.jpg', `${base}/v1/rooms/${other}/a.jpg`, `${base}/v1/rooms/${id}/a.svg`, `${base}/v1/rooms/${id}/../${other}/a.jpg`])
+        assert.equal(await update(id, alice.token, { images }), 400, images)
+    assert.equal(await update(id, alice.token, { images: `${base}/v1/rooms/${id}/a.jpg` }), 200)
+    assert.equal((await getRoom(id)).images, `${base}/v1/rooms/${id}/a.jpg`)
 })
 
 test('missing rooms return 404 and bad tokens 401', async () => {
