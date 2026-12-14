@@ -3,7 +3,7 @@ import { config } from 'dotenv'
 import { cleanEnv, makeValidator, num, port, str } from 'envalid'
 
 // Resolved from this file because the knex CLI changes the working directory to src/db
-config({ path: path.join(__dirname, '../../.env') })
+config({ path: path.join(__dirname, '../../.env'), quiet: true })
 
 const secret = makeValidator((input: string) => {
     if (input.length < 32) throw new Error('must be at least 32 characters')
