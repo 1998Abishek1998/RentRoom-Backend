@@ -1,11 +1,11 @@
 import { RequestHandler } from "express";
-import { catchAsync, responseHandler } from "../../utils/catchAndThrow";
+import { responseHandler } from "../../utils/catchAndThrow";
 import AppError from "../../utils/AppError";
 import { createToken } from "../../utils/token";
 import { IUser, LoginKey } from "../../repo/users.repo";
 import { isValidEmail, isValidPhoneNumber } from "../../utils/validators";
 
-export const signUp: RequestHandler = catchAsync( async(req, res, next) => {
+export const signUp: RequestHandler = async(req, res, next) => {
     const val = await req.env.transaction(async ({ usersRepo, addressRepo, citizenShipRepo }) => {
         const addr = await addressRepo.addressRegistration(req.body)
         const citizen = await citizenShipRepo.citizenshipRegistration(req.body)
@@ -26,9 +26,9 @@ export const signUp: RequestHandler = catchAsync( async(req, res, next) => {
     })
     
     responseHandler('registration successfull', payload,res, 200)
-})
+}
 
-export const login: RequestHandler = catchAsync( async( req, res, next) => {
+export const login: RequestHandler = async( req, res, next) => {
     const { username, password } = req.body
     let key = LoginKey.USERNAME;
     if (isValidEmail(username)) {
@@ -54,4 +54,4 @@ export const login: RequestHandler = catchAsync( async( req, res, next) => {
     })
 
     responseHandler('log in success', payload, res, 200)
-})
+}

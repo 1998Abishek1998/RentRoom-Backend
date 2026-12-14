@@ -53,7 +53,7 @@ class App {
     }
 
     private initializeErrorHandling(): void{
-        this.express.all('*', (req, _res, next) => {
+        this.express.use((req, _res, next) => {
             next(new AppError(404, `Can't find ${req.originalUrl} on this server!`));
         })
         this.express.use(errorMiddleware)
