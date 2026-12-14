@@ -2,11 +2,10 @@ import type { Knex } from "knex";
 import path from "path";
 import env from "../utils/env";
 
-// Create new migration
-// knex migrate:make migration_name --migrations-directory src/db/migrations -x ts
-
-// migration up or down
-// knex migrate:{down/up} --knexfile src/db/migrations/{migration_filename}
+// The knex CLI needs tsx to load TypeScript (TypeScript 7 has no API for ts-node), so run it as:
+//   node --import tsx node_modules/knex/bin/cli.js <command> --knexfile src/db/knexfile.ts
+// Create a migration: migrate:make migration_name -x ts
+// Undo the last batch: migrate:rollback
 
 const dbConfig: Knex.Config = {
   client: 'pg',
