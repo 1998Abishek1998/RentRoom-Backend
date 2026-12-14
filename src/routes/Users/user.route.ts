@@ -1,6 +1,6 @@
 import { NextFunction, Request, Response, Router } from "express";
 import AppRouter from "../../interface/appRouter.interface";
-import { catchAsync, responseHandler } from "../../utils/catchAndThrow";
+import { responseHandler } from "../../utils/catchAndThrow";
 import AppError from "../../utils/AppError";
 import { authenticate } from "../../middlewares/authentication.middleware";
 
@@ -13,7 +13,7 @@ class UserRouter implements AppRouter{
     }
 
     private initializeRoutes(): void {
-        this.router.get(`${this.path}/:id`, authenticate, catchAsync(this.fetchUser))
+        this.router.get(`${this.path}/:id`, authenticate, this.fetchUser)
     }
 
     private async fetchUser(req: Request, res: Response, next: NextFunction){
